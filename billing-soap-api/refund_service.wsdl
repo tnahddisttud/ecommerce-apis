@@ -1,0 +1,104 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<wsdl:definitions
+    xmlns:wsdl="http://schemas.xmlsoap.org/wsdl/"
+    xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/"
+    xmlns:xsd="http://www.w3.org/2001/XMLSchema"
+    xmlns:tns="http://example.com/refund"
+    targetNamespace="http://example.com/refund"
+    name="RefundService">
+
+    <wsdl:types>
+        <xsd:schema targetNamespace="http://example.com/refund" elementFormDefault="qualified">
+            <xsd:element name="QuoteRefund">
+                <xsd:complexType>
+                    <xsd:sequence>
+                        <xsd:element name="OrderId" type="xsd:string"/>
+                    </xsd:sequence>
+                </xsd:complexType>
+            </xsd:element>
+
+            <xsd:element name="QuoteRefundResponse">
+                <xsd:complexType>
+                    <xsd:sequence>
+                        <xsd:element name="ResultCd" type="xsd:string"/>
+                        <xsd:element name="OrderId" type="xsd:string"/>
+                        <xsd:element name="RefundAmtCents" type="xsd:int"/>
+                        <xsd:element name="Currency" type="xsd:string"/>
+                        <xsd:element name="ErrCd" type="xsd:string" minOccurs="0" nillable="true"/>
+                        <xsd:element name="ErrTxt" type="xsd:string" minOccurs="0" nillable="true"/>
+                    </xsd:sequence>
+                </xsd:complexType>
+            </xsd:element>
+
+            <xsd:element name="IssueRefund">
+                <xsd:complexType>
+                    <xsd:sequence>
+                        <xsd:element name="OrderId" type="xsd:string"/>
+                        <xsd:element name="ClientRef" type="xsd:string"/>
+                        <xsd:element name="Reason" type="xsd:string"/>
+                    </xsd:sequence>
+                </xsd:complexType>
+            </xsd:element>
+
+            <xsd:element name="IssueRefundResponse">
+                <xsd:complexType>
+                    <xsd:sequence>
+                        <xsd:element name="ResultCd" type="xsd:string"/>
+                        <xsd:element name="RefundId" type="xsd:string" minOccurs="0" nillable="true"/>
+                        <xsd:element name="OrderId" type="xsd:string"/>
+                        <xsd:element name="RefundAmtCents" type="xsd:int"/>
+                        <xsd:element name="Currency" type="xsd:string"/>
+                        <xsd:element name="AlreadyProcessed" type="xsd:boolean"/>
+                        <xsd:element name="ErrCd" type="xsd:string" minOccurs="0" nillable="true"/>
+                        <xsd:element name="ErrTxt" type="xsd:string" minOccurs="0" nillable="true"/>
+                    </xsd:sequence>
+                </xsd:complexType>
+            </xsd:element>
+        </xsd:schema>
+    </wsdl:types>
+
+    <wsdl:message name="QuoteRefundRequestMsg">
+        <wsdl:part name="parameters" element="tns:QuoteRefund"/>
+    </wsdl:message>
+    <wsdl:message name="QuoteRefundResponseMsg">
+        <wsdl:part name="parameters" element="tns:QuoteRefundResponse"/>
+    </wsdl:message>
+
+    <wsdl:message name="IssueRefundRequestMsg">
+        <wsdl:part name="parameters" element="tns:IssueRefund"/>
+    </wsdl:message>
+    <wsdl:message name="IssueRefundResponseMsg">
+        <wsdl:part name="parameters" element="tns:IssueRefundResponse"/>
+    </wsdl:message>
+
+    <wsdl:portType name="RefundPortType">
+        <wsdl:operation name="QuoteRefund">
+            <wsdl:input message="tns:QuoteRefundRequestMsg"/>
+            <wsdl:output message="tns:QuoteRefundResponseMsg"/>
+        </wsdl:operation>
+        <wsdl:operation name="IssueRefund">
+            <wsdl:input message="tns:IssueRefundRequestMsg"/>
+            <wsdl:output message="tns:IssueRefundResponseMsg"/>
+        </wsdl:operation>
+    </wsdl:portType>
+
+    <wsdl:binding name="RefundBinding" type="tns:RefundPortType">
+        <soap:binding style="document" transport="http://schemas.xmlsoap.org/soap/http"/>
+        <wsdl:operation name="QuoteRefund">
+            <soap:operation soapAction="http://example.com/refund/QuoteRefund"/>
+            <wsdl:input><soap:body use="literal"/></wsdl:input>
+            <wsdl:output><soap:body use="literal"/></wsdl:output>
+        </wsdl:operation>
+        <wsdl:operation name="IssueRefund">
+            <soap:operation soapAction="http://example.com/refund/IssueRefund"/>
+            <wsdl:input><soap:body use="literal"/></wsdl:input>
+            <wsdl:output><soap:body use="literal"/></wsdl:output>
+        </wsdl:operation>
+    </wsdl:binding>
+
+    <wsdl:service name="RefundService">
+        <wsdl:port name="RefundPort" binding="tns:RefundBinding">
+            <soap:address location="{{SERVICE_URL}}"/>
+        </wsdl:port>
+    </wsdl:service>
+</wsdl:definitions>
