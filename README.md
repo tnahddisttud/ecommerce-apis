@@ -1,4 +1,4 @@
-# Toy E-Commerce APIs (REST + GraphQL + SOAP)
+# E-Commerce APIs (REST + GraphQL + SOAP)
 
 A lightweight, Docker Compose-ready set of three toy microservices representing an e-commerce backend. Built for teaching **Enterprise Integration for AI Apps** in a 30-minute hands-on session.
 
