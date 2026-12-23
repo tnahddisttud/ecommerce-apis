@@ -1,7 +1,32 @@
 services:
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.4
+    container_name: toy-keycloak
+    command: start-dev --import-realm
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin # classroom only
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      KC_HOSTNAME: http://localhost:8190
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+    ports:
+      - "127.0.0.1:8190:8080"
+    volumes:
+      - ./keycloak:/opt/keycloak/data/import:ro
+    healthcheck: # the image has no curl
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/localhost/8080 && printf 'GET /realms/shop HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n' >&3 && grep -q '200 OK' <&3"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+
   orders-rest-api:
     build: ./orders-rest-api
     container_name: toy-orders-rest
+    environment:
+      KEYCLOAK_ISSUER: http://localhost:8190/realms/shop
+      KEYCLOAK_KEYS_URL: http://keycloak:8080/realms/shop/protocol/openid-connect/certs
+    depends_on:
+      keycloak:
+        condition: service_healthy
     ports:
       - "8001:8001"
     healthcheck:

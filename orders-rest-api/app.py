@@ -4,13 +4,19 @@ Intentionally simulates real-world enterprise REST quirks:
 - Bloated payloads with internal ERP audit keys
 - Sensitive PII fields that adapters must redact before sending to an LLM
 - Numeric amounts serialized as strings (e.g., "129.99")
+
+Every order endpoint needs a Keycloak token (see auth.py):
+- "user" and "manager" may list orders and request a refund
+- only "manager" may approve a refund, and never their own request
 """
 
 from typing import Any
 
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import Depends, FastAPI, HTTPException, Query
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
+
+from auth import allow_roles
 
 app = FastAPI(title="Toy E-Commerce Orders REST API", version="1.0.0")
 
@@ -98,7 +104,7 @@ async def health() -> HealthResponse:
     return HealthResponse(status="ok", service="orders-rest-api")
 
 
-@app.get("/orders")
+@app.get("/orders", dependencies=[Depends(allow_roles("user", "manager"))])
 async def list_orders(
     page: int = Query(default=1, ge=1),
     size: int = Query(default=2, ge=1, le=20),
@@ -117,9 +123,34 @@ async def list_orders(
     }
 
 
-@app.get("/orders/{order_id}")
-async def get_order(order_id: str) -> dict[str, Any]:
-    """Return full raw ERP order payload including bloat and PII."""
+@app.post("/orders/{order_id}/refund-request")
+async def request_refund(order_id: str, user: dict = Depends(allow_roles("user", "manager"))) -> dict[str, Any]:
+    """Ask for a refund. No money moves yet."""
+    order = find_order(order_id)
+    if order["status"] == "REFUND_REQUESTED":
+        return order  # asking twice changes nothing
+    if not order["refundable"]:
+        raise HTTPException(409, f"Order '{order['order_id']}' cannot be refunded.")
+    order["status"] = "REFUND_REQUESTED"
+    order["refund_requested_by"] = user["preferred_username"]
+    return order
+
+
+@app.post("/orders/{order_id}/refund-approval")
+async def approve_refund(order_id: str, user: dict = Depends(allow_roles("manager"))) -> dict[str, Any]:
+    """Approve a requested refund. Managers only."""
+    order = find_order(order_id)
+    if order["status"] != "REFUND_REQUESTED":
+        raise HTTPException(409, f"Order '{order['order_id']}' has no refund request to approve.")
+    if order["refund_requested_by"] == user["preferred_username"]:
+        raise HTTPException(403, "You cannot approve your own refund request.")
+    order["status"] = "REFUNDED"
+    order["refundable"] = False  # an order is refunded once
+    order["refund_approved_by"] = user["preferred_username"]
+    return order
+
+
+def find_order(order_id: str) -> dict[str, Any]:
     normalized_id = order_id.strip().upper()
     order = ORDERS_DB.get(normalized_id)
     if not order:

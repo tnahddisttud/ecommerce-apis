@@ -6,7 +6,8 @@ A lightweight, Docker Compose-ready set of three toy microservices representing 
 
 | Service | Protocol | Port | Endpoint | Enterprise Trap Simulated |
 |---|---|---|---|---|
-| `orders-rest-api` | REST (JSON) | `8001` | `GET http://localhost:8001/orders/{order_id}` | Bloated ERP payload, PII fields (`customer_ssn_last4`, `shipping_address_raw`), string numbers (`"129.99"`) |
+| `keycloak` | Login server | `8190` | `http://localhost:8190` (`admin` / `admin`, realm **shop**) | Signs people in and issues tokens |
+| `orders-rest-api` | REST (JSON) | `8001` | `GET http://localhost:8001/orders` | Bloated ERP payload, PII fields (`customer_ssn_last4`, `shipping_address_raw`), string numbers (`"129.99"`) |
 | `catalog-graphql-api` | GraphQL | `8002` | `POST http://localhost:8002/graphql` (GraphiQL UI in browser) | HTTP `200 OK` still returns `errors[]` for restricted/missing SKUs (`SKU-RESTRICTED`) |
 | `billing-soap-api` | SOAP 1.1 / WSDL | `8003` | `http://localhost:8003/ws/RefundService?wsdl` | WS-Security (`INTG01` / `demo-secret`), `ResultCd="E"` inside HTTP `200 OK`, amounts in cents (`12999`), idempotent `ClientRef` |
 
@@ -42,3 +43,24 @@ docker compose down
 | Product | `SKU-HEADSET-3` | Out of stock (`stockQty: 0`) |
 | Product | `SKU-LAPTOP-1` | In stock (`stockQty: 12`, `$899.00`) |
 | Product | `SKU-RESTRICTED` | Triggers GraphQL `errors[]` inside HTTP `200 OK` |
+
+## Sign-In and Roles (Orders REST API only)
+
+Every `/orders` call needs a Keycloak token. The code is in `orders-rest-api/auth.py`.
+
+| Endpoint | `user` | `manager` |
+|---|---|---|
+| `GET /orders` | Yes | Yes |
+| `POST /orders/{order_id}/refund-request` | Yes | Yes |
+| `POST /orders/{order_id}/refund-approval` | No | Yes, but not for their own request |
+
+No valid token gives `401`. A valid token without the role gives `403`.
+
+| Username | Password | Role |
+|---|---|---|
+| `sam` | `demo123` | `user` |
+| `fiona` | `demo123` | `manager` |
+
+The Session 3 code (`enterprise-ai-integration`) looks up single orders without a token, so it does not work with this version. To run Session 3 as it was, use commit `905d146`.
+
+To undo refunds between demos, restart the API: `docker compose restart orders-rest-api`.
